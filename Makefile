@@ -68,6 +68,7 @@ JS_CHECK_FILES = \
 	assets/app/js/arithmetic-layers.js \
 	assets/app/js/grid-store.js \
 	assets/app/js/results-format.js \
+	assets/app/js/qcschema-format.js \
 	assets/app/js/session-format.js \
 	assets/app/js/session.js \
 	assets/app/js/session-recovery.js \

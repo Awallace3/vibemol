@@ -58,7 +58,7 @@ python3 -m http.server 8000 --bind 127.0.0.1
 | What you want to open | Formats |
 | --- | --- |
 | Molecular structures and orbitals | XYZ, Molden, Cube (`.cube`, `.cub`), two-component Cube (`.2ccube`) |
-| Calculation results | VibeMol results (`.vibemol.json`), including files from Forte2 and Psi4 |
+| Calculation results | VibeMol results (`.vibemol.json`), including files from Forte2 and Psi4; [QCSchema](docs/formats/qcschema.md) results and molecules (`.json`), for example from Psi4 |
 | Vibrational modes | Sidecar JSON (`.vib.json`, `.vmodes.json`, `.modes.json`), ORCA Hessian (`.hess`), Psi4 output (`.dat`, `.out`, `.output`), CFOUR frequencies (`.freq`) |
 | Saved workspaces | VibeMol session (`.vibemol-session`) |
 

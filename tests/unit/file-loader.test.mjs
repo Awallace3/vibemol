@@ -5,7 +5,8 @@ import { loadGlobalModule, loadGlobalModules } from './load-global-module.mjs';
 
 function createController(options = {}) {
   const context = loadGlobalModules(
-    ['assets/app/js/parsers.js', 'assets/app/js/results-format.js', 'assets/app/js/file-loader.js'], {
+    ['assets/app/js/parsers.js', 'assets/app/js/results-format.js', 'assets/app/js/qcschema-format.js',
+      'assets/app/js/file-loader.js'], {
     globals: {
       atob: (value) => Buffer.from(String(value), 'base64').toString('binary'),
       File, structuredClone,
@@ -675,5 +676,46 @@ test('invalid results are refused before replacing the working scene', async () 
   const reply = await controller.handleFiles([new File([JSON.stringify(doc)], 'hydrogen.data')], { clearFirst: true });
   assert.equal(reply.ok, false);
   assert.match(reply.error, /Only results format version 1 is supported/);
+  assert.equal(getVolumes(), initial);
+});
+
+const qcschemaFixtures = new URL('../fixtures/qcschema/', import.meta.url);
+
+test('QCSchema results load by content through the results reader', async () => {
+  const { VibeMolIOUtils } = loadGlobalModules(['assets/app/js/io-utils.js']);
+  const attached = [];
+  const { controller, getVolumes } = createController({
+    detectInputFileKind: VibeMolIOUtils.detectInputFileKind,
+    parseVibrationPayload: (text) => JSON.parse(text),
+    attachVibrationPayloadToBestVolume: (name, payload) => {
+      attached.push({ name, payload });
+      return { ok: true };
+    },
+  });
+  const files = ['water_rhf_ccpvdz_psi4', 'water_rhf_ccpvdz_hessian_psi4', 'methylene_uhf_631gs_psi4']
+    .map(stem => new File([readFileSync(new URL(`${stem}.qcschema.json`, qcschemaFixtures))], `${stem}.json`));
+  const reply = await controller.handleFiles(files);
+  assert.equal(reply.ok, true, reply.error);
+  assert.equal(reply.warnings, undefined);
+  const volumes = getVolumes().map(({ vol }) => vol);
+  assert.deepEqual(volumes.map(vol => [vol.kind, vol.units, vol.atoms.length]),
+    [['molden', 'bohr', 3], ['xyz', 'bohr', 3], ['molden', 'bohr', 3]]);
+  assert.deepEqual(volumes.map(vol => vol.results.title),
+    ['H2O HF/cc-pvdz (Psi4)', 'H2O HF/cc-pvdz (Psi4)', 'CH2 HF/6-31g* (Psi4)']);
+  assert.equal(volumes[0].molden.moCount, 24);
+  assert.equal(volumes[2].molden.moCount, 38);
+  assert.deepEqual(attached.map(({ name, payload }) => [name, payload.frequencies.length]),
+    [['water_rhf_ccpvdz_hessian_psi4.json', 3]]);
+});
+
+test('a failed QCSchema calculation is refused before replacing the working scene', async () => {
+  const { VibeMolIOUtils } = loadGlobalModules(['assets/app/js/io-utils.js']);
+  const initial = [{ name: 'existing.cube', vol: { data: [1] } }];
+  const { controller, getVolumes } = createController({ detectInputFileKind: VibeMolIOUtils.detectInputFileKind, volumes: initial });
+  const doc = { schema_name: 'qcschema_output', schema_version: 1, success: false,
+    error: { error_type: 'convergence_error', error_message: 'Traceback\nSCF did not converge.' } };
+  const reply = await controller.handleFiles([new File([JSON.stringify(doc)], 'failed.out')], { clearFirst: true });
+  assert.equal(reply.ok, false);
+  assert.match(reply.error, /calculation failed \(convergence_error\): SCF did not converge\./);
   assert.equal(getVolumes(), initial);
 });
