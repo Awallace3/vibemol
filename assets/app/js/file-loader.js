@@ -105,19 +105,19 @@
     // the existing suffix-based routing for other JSON formats.
     try {
       const json = JSON.parse(text);
-      return json?.schema === 'vibemol.results' ? json : null;
+      return json?.schema === 'vibemol.results' || global.VibeMolQCSchema?.isQCSchema(json) ? json : null;
     } catch {
       return null;
     }
   }
 
-  function parseResultsInput(doc, name, parseVibrationPayload) {
+  function parseResultsInput(doc, name, parseVibrationPayload, priorWarnings = []) {
     const { volume, vibrationPayload, warnings } = global.VibeMolResultsFormat.toRecords(doc);
     return {
       fileKind: 'results',
       vol: volume,
       vibrationPayload: vibrationPayload && parseVibrationPayload(JSON.stringify(vibrationPayload), name, Float64Array),
-      warnings: warnings.map(warning => ({ ...warning, filename: name })),
+      warnings: [...priorWarnings, ...warnings].map(warning => ({ ...warning, filename: name })),
       forceNewScene: true,
     };
   }
@@ -165,7 +165,7 @@
       if (kind === 'molden') return deps.parseMolden(text);
       if (kind === 'two_component_cube') return deps.parseTwoComponentCube(text);
       if (kind === 'cube') return deps.parseCube(text);
-      throw new Error('Unsupported file format. Use XYZ, Cube (.cube, .cub, .2ccube), Molden, VibeMol session or preset, vibration JSON (.vib.json, .vmodes.json, .modes.json), ORCA .hess with its matching XYZ, Psi4 vibrational output (.dat, .out, .output), CFOUR .freq, or VibeMol results JSON.');
+      throw new Error('Unsupported file format. Use XYZ, Cube (.cube, .cub, .2ccube), Molden, VibeMol session or preset, vibration JSON (.vib.json, .vmodes.json, .modes.json), ORCA .hess with its matching XYZ, Psi4 vibrational output (.dat, .out, .output), CFOUR .freq, VibeMol results JSON, or QCSchema JSON.');
     }
 
     async function resolveXyzUnits(item) {
@@ -267,6 +267,11 @@
           const json = sniffStructuredInput(text, fileKind);
           if (json?.schema === 'vibemol.results') {
             Object.assign(item, parseResultsInput(json, inputName, deps.parseVibrationPayload));
+          } else if (global.VibeMolQCSchema?.isQCSchema(json)) {
+            // QCSchema is translated to a results document and then read by
+            // the same validated results path.
+            const translated = global.VibeMolQCSchema.toResults(json);
+            Object.assign(item, parseResultsInput(translated.doc, inputName, deps.parseVibrationPayload, translated.warnings));
           } else if (fileKind === 'session' || (json && json.kind === 'vibemol.session')) {
             plan.sessions.push(Object.assign(item, { text }));
             continue;

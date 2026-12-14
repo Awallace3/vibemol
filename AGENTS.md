@@ -342,6 +342,7 @@ Supported molecular file types:
 - `.hess` (ORCA Hessian vibrational mode source)
 - `.freq` (CFOUR geometry and normal modes)
 - `.dat` / `.out` / `.output` (Psi4 text output with harmonic analysis)
+- QCSchema JSON (`qcschema_output`, `qcschema_atomic_result`, `qcschema_molecule`), detected by content; see `docs/formats/qcschema.md`
 - `.vibemol-session` (complete saved workspace)
 
 Primary capabilities:
@@ -420,6 +421,7 @@ Primary capabilities:
 - `assets/app/js/session.js`: durable workspace capture, staged graph/source hydration, and `window.VibeMolSession` controller.
 - `assets/app/js/session-recovery.js`: debounced IndexedDB autosave, atomic two-snapshot retention, explicit recovery, and cross-tab revision checks.
 - `assets/app/css/session-ui.css` and `docs/sessions.md`: session/recovery controls and persistence/API documentation.
+- `assets/app/js/qcschema-format.js`: `window.VibeMolQCSchema` translates QCSchema results/molecules into results v1 documents (with Psi4 AO-order/normalization corrections and an in-browser Hessian harmonic analysis); loads directly after `results-format.js`. See `docs/formats/qcschema.md` and `tests/unit/qcschema-format.test.mjs`.
 - `assets/app/js/file-loader.js`: file ingestion, onboarding sample loads, drag/drop, embed file-loading controller, and XYZ text detection/normalization helpers.
 - `assets/app/js/bond-editing.js`: bond tool popup/create/delete controller.
 - `assets/app/js/edit-ui.js`: adaptive edit menu, floating popover, and operator-panel UI helpers.
